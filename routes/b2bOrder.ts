@@ -17,6 +17,17 @@ export function b2bOrder () {
   return ({ body }: Request, res: Response, next: NextFunction) => {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
       const orderLinesData = body.orderLinesData || ''
+      if (typeof orderLinesData !== 'string') {
+        res.status(400).send('Invalid order lines data')
+        return
+      }
+      if (
+        /[\.\\'\[\]`"\/_$]/.test(orderLinesData) ||
+        /\b(constructor|prototype|__proto__|process|require|exec|spawn|global|Function|eval|this|window|document|mainModule|child_process|Object|Reflect|Proxy|getPrototypeOf|getOwnPropertyNames|defineProperty|import|export|arguments|caller|callee)\b/i.test(orderLinesData)
+      ) {
+        res.status(400).send('Invalid order lines data')
+        return
+      }
       try {
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
